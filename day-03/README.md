@@ -1,89 +1,81 @@
-# Day 03 — Advanced `find` & File Content Viewing
+# Day 03 - Advanced find & File Content Viewing
 
-> **Date:** 2026-12-10
-> **Environment:** WSL2 (Ubuntu) on Windows 11 | Shell: Bash | User: `abdullah`
-> **Repository:** [linux-for-devops](https://github.com/abullah-nawaz/linux-for-devops)
+Practical Linux file system filtering and content inspection commands used in server administration, log analysis, and DevOps workflows.
 
----
+## Environment
 
-## 1. Learning Objectives
-
-- Complete the pending **`find` advanced tests** from Day 02 (`-size`, `-name`, `-iname`, `-o`, parentheses).
-- Understand `find` **rounding behavior** and **operator precedence**.
-- Learn **file content viewing** commands: `cat`, `less`, `head`, `tail`, `wc`.
-- Practice safe log inspection and professional command-line habits.
-- Document errors honestly and learn from each mistake.
-
----
-
-## 2. Environment
-
-| Item | Value |
-|------|-------|
-| OS | Windows 11 |
+| Component | Details |
+|-----------|---------|
+| Operating System | Windows 11 |
 | Linux Environment | WSL2 (Ubuntu) |
 | Shell | Bash |
-| Hostname | `DESKTOP-P0DGC1U` |
-| Practice Directory | `~/linux-lab/name-test/` |
-| Repository Directory | `~/linux-for-devops/` |
-| Editor | VS Code |
-| Git / GitHub | Configured with SSH |
+| Workflow Tools | VS Code, Git, SSH |
 
----
+## Commands Mastered
 
-## 3. Part A — Advanced `find` (Day 02 Pending Completion)
+### Advanced `find` Filtering
 
-### 3.1 `find -empty` — Verified
+| Command | Purpose |
+|---------|---------|
+| `find [path] -empty` | Locate empty files and directories |
+| `find [path] -type f -empty` | Locate empty files only |
+| `find [path] -type d -empty` | Locate empty directories only |
+| `find [path] -size +1M` | Find files larger than the specified size threshold |
+| `find [path] -size -1M` | Find files smaller than the specified size threshold |
+| `find [path] -name "*.log"` | Match file names using a case-sensitive pattern |
+| `find [path] -iname "*.log"` | Match file names using a case-insensitive pattern |
+| `find [path] -name "*.log" -o -name "*.txt"` | Match files using logical OR across patterns |
+| `find [path] -type f \( -name "*.log" -o -name "*.txt" \)` | Group OR conditions with file-type filtering |
 
-| Command | Output | Meaning |
-|---------|--------|---------|
-| `find . -empty` | `./copy.notes.txt`, `./logs` | Empty files **and** directories |
-| `find . -type f -empty` | `./copy.notes.txt` | Only empty **files** |
-| `find . -type d -empty` | `./logs` | Only empty **directories** |
+**Key behaviors practiced:**
+- Multiple tests combine with logical AND by default unless `-o` is used.
+- `find -size` rounds file sizes upward to units, so `-size -1M` matches only empty (`0`-byte) files.
+- `find` searches recursively across subdirectories by default.
+- Glob patterns should be quoted (such as `"*.log"`) to prevent unintended shell expansion.
+- Parentheses group conditions cleanly when combining `-type` with `-o`.
 
-**Key concept:** Multiple tests in `find` combine as **AND** by default.
+### File Content Viewing & Metrics
 
----
+| Command | Purpose |
+|---------|---------|
+| `cat file` | Print full contents of small files |
+| `cat -n file` | Number every output line |
+| `cat -b file` | Number non-empty lines only |
+| `cat -A file` | Display hidden characters such as line endings and tabs |
+| `cat -s file` | Squeeze consecutive blank lines into a single blank line |
+| `less file` | Interactively inspect large files without loading everything at once |
+| `less -N file` | Open interactive viewer with line numbers enabled |
+| `less +F file` | Follow live updates in interactive mode |
+| `head -n 5 file` | Display the first 5 lines |
+| `head -n -5 file` | Display all lines except the last 5 lines |
+| `tail -n 5 file` | Display the last 5 lines |
+| `tail -n +190 file` | Display content starting from line 190 to the end |
+| `tail -F file` | Follow file updates across log rotation |
+| `wc -l file` | Count lines |
+| `wc -w file` | Count words |
+| `wc -c file` | Count bytes |
+| `wc -m file` | Count characters |
+| `wc -L file` | Show maximum line length |
 
-### 3.2 `find -size` — Verified
+**Key behaviors practiced:**
+- Use `less` or targeted slices (`head`/`tail`) instead of dumping huge logs with `cat`.
+- Prefer `tail -F` over `tail -f` in production log monitoring so tracking continues after log rotation.
+- Use `grep "pattern" file` directly instead of piping `cat file | grep "pattern"`.
+- Distinguish byte count (`wc -c`) from character count (`wc -m`) when working with text encodings.
 
-| Command | Output | Explanation |
-|---------|--------|-------------|
-| `find . -type f -size +1M` | `./big.txt` | Files strictly larger than 1M |
-| `find . -type f -size -1M` | `./empty.txt` | Only 0-byte files (rounding gotcha) |
-| `find . -type f -size 0` | `./empty.txt` | Same as `-empty` for files |
-| `find . -type f -size 1M` | `./small.txt`, `./exact.txt` | 600K rounds up to 1M |
-| `find -type f -size -1M` | `./day02/copy.notes.txt`, `./empty.txt` | No path = current dir; **recursive** search confirmed |
+## Real-World DevOps Use Cases
 
-**Units:** `c` (bytes), `k` (KB), `M` (MB), `G` (GB) — case-sensitive.
+| Scenario | Command |
+|----------|---------|
+| Locate large log files for disk cleanup | `find /var/log -type f -name "*.log" -size +100M` |
+| Find empty directories in a workspace | `find /srv -type d -empty` |
+| Locate configuration files by extension | `find /etc -type f -name "*.conf"` |
+| Monitor live application logs safely | `tail -F /var/log/app/error.log` |
+| Inspect the start of a log or data file | `head -n 20 app.log` |
+| Count matching entries in recent lines | `tail -n 1000 app.log \| grep -c "ERROR"` |
 
-**Rounding gotcha:** `find` rounds **up** each file size. `500K` → treated as `1M`. Therefore `-size -1M` matches **only empty files**.
+## Skills Demonstrated
 
----
-
-### 3.3 `find -name` / `-iname` — Verified
-
-Test files: `app.log`, `error.log`, `App.LOG`, `notes.txt`, `data1.txt`, `data2.txt`, `file1.csv`
-
-| Command | Output | Explanation |
-|---------|--------|-------------|
-| `find . -name "*.log"` | `app.log`, `error.log` | **Case-sensitive** — `App.LOG` excluded |
-| `find . -name "*.LOG"` | `App.LOG` | Matches uppercase only |
-| `find . -iname "*.log"` | `app.log`, `error.log`, `App.LOG` | **Case-insensitive** — all three matched |
-| `find . -name "*.log" -name "app*"` | `app.log` | **AND** — both conditions must be true |
-| `find . -name "*.log" -o -name "*.txt"` | 2 logs + 3 txts | **OR** — any condition matches |
-
-**Rule:** Patterns with globs must be **quoted** (`"*.log"`) — otherwise the shell expands them before `find` sees them.
-
----
-
-### 3.4 `find` Precedence — Theory Only (not practically verified)
-
-When combining `-type` with `-o`, **parentheses are required**:
-
-```bash
-# Ambiguous — -type f applies only to first condition
-find . -type f -name "*.log" -o -name "*.txt"
-
-# Correct — group applies -type f to both
-find . -type f \( -name "*.log" -o -name "*.txt" \)
+- Filtering filesystems with `find` by type, size, name patterns, and logical operators
+- Inspecting files safely and efficiently with `cat`, `less`, `head`, `tail`, and `wc`
+- Applying production-safe log viewing habits such as `tail -F` and avoiding unnecessary `cat` pipelines
